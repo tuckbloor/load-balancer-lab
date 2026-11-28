@@ -1,0 +1,44 @@
+name: Deploy Production Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published release commit SHA
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: lab-production-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, linux, x64, lab-deploy]
+    timeout-minutes: 30
+
+    steps:
+      - name: Deploy immutable release
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_VERSION" =~ ^[a-f0-9]{40}$ ]]
+          printf '%s' "$GHCR_TOKEN" |
+            sudo -n /opt/load-balancer-deploy/deploy-ghcr.sh "$RELEASE_VERSION"
+
+      - name: Verify application
+        shell: bash
+        run: |
+          curl --fail --silent --show-error \
+            --max-time 15 \
+            http://127.0.0.1:8090/up
+
+          echo "PRODUCTION HEALTH CHECK PASSED"
