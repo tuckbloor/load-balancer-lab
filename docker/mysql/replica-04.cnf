@@ -1,0 +1,33 @@
+[mysqld]
+
+# Server identification
+server-id = 4
+
+# GTID replication
+log_bin = mysql-bin
+relay_log = mysql-relay-bin
+gtid_mode = ON
+enforce_gtid_consistency = ON
+log_replica_updates = ON
+binlog_expire_logs_seconds = 604800
+relay_log_recovery = ON
+
+# Transaction durability
+innodb_flush_log_at_trx_commit = 1
+sync_binlog = 1
+
+# Memory and connections
+innodb_buffer_pool_size = 256M
+max_connections = 100
+
+# Character encoding
+character-set-server = utf8mb4
+collation-server = utf8mb4_0900_ai_ci
+
+# Security
+local_infile = OFF
+
+# Temporarily writable during initial provisioning.
+# Read-only settings will be persisted after import.
+read_only = OFF
+super_read_only = OFF

@@ -45,6 +45,18 @@ return [
         ],
 
         'mysql' => [
+            'read' => [
+                'host' => [
+                    'mysql-02',
+                    'mysql-03',
+                    'mysql-04',
+                ],
+            ],
+            'write' => [
+                'host' => ['mysql-01'],
+            ],
+            'sticky' => true,
+
             'driver' => 'mysql',
             'url' => env('DB_URL'),
             'host' => env('DB_HOST', '127.0.0.1'),

@@ -1,0 +1,5 @@
+FROM load-balancer-lab-mysql:1.0.0
+
+ARG REPLICA_NUMBER
+
+COPY --chmod=644 docker/mysql/replica-${REPLICA_NUMBER}.cnf /etc/mysql/conf.d/zz-replica.cnf

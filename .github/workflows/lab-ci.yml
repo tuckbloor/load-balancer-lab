@@ -1,0 +1,20 @@
+name: Lab CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Build PHP and Node CI runtime
+        run: |
+          docker build -f docker/php/Dockerfile -t lab-ci-php-base .
+          printf '%s\n' 'FROM node:26-bookworm-slim AS node' 'FROM lab-ci-php-base' 'USER root' 'COPY --from=node /usr/local/bin/node /usr/local/bin/node' 'COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules' 'RUN ln -sf ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && ln -sf ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx' 'USER www-data' | docker build -t lab-ci-php -
+      - name: Install dependencies and run PHP tests
+        run: |
+          docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/var/www/html" lab-ci-php sh -ec 'composer install --no-interaction --prefer-dist; cp .env.example .env; php artisan key:generate; touch database/database.sqlite; php artisan config:clear; npm ci; npm run build'
+          docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e APP_ENV=testing -e DB_CONNECTION=sqlite -e DB_DATABASE=:memory: -e CACHE_STORE=array -e SESSION_DRIVER=array -v "$PWD:/var/www/html" lab-ci-php php artisan test

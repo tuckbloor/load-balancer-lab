@@ -43,3 +43,34 @@ yarn-error.log
 /boost.json
 /opencode.json
 /opencode.jsonc
+
+.env.before-mysql-*
+
+/compose.override.yaml
+/compose.release.yaml
+/compose.release.previous.yaml
+/ops/lab/release-version.txt
+/ops/lab/*.log
+/.env.before-*
+
+# Local infrastructure installation files
+/*.sh
+/*.ps1
+/*.bak
+/compose.yaml.*
+/compose.override.yaml
+/compose.release.yaml
+/compose.release.previous.yaml
+
+# Local release metadata
+/ops/lab/release-version.txt
+/ops/lab/__pycache__/
+/ops/lab/*.log
+
+# Secrets and local backups
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+auth.json

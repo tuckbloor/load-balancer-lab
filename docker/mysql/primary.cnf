@@ -1,0 +1,30 @@
+[mysqld]
+
+# Server identification
+server-id = 1
+
+# Replication
+log_bin = mysql-bin
+gtid_mode = ON
+enforce_gtid_consistency = ON
+log_replica_updates = ON
+binlog_expire_logs_seconds = 604800
+
+# Transaction durability
+innodb_flush_log_at_trx_commit = 1
+sync_binlog = 1
+
+# Memory and connections
+innodb_buffer_pool_size = 256M
+max_connections = 100
+
+# Character encoding
+character-set-server = utf8mb4
+collation-server = utf8mb4_0900_ai_ci
+
+# Security
+local_infile = OFF
+
+# Primary server permissions
+read_on
+super_read_only = OFFly = OFF
