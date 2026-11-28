@@ -25,7 +25,7 @@ Route::get('/infrastructure', function () {
             : 'Monitoring snapshot unavailable.',
 
         'generated' => is_readable($path)
-            ? date('d/m/Y H:i:s', filemtime($path))
+            ? (filemtime($path) !== false ? date('d/m/Y H:i:s', (int) filemtime($path)) : 'Unavailable')
             : 'Unavailable',
     ]);
 
