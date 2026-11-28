@@ -1,0 +1,43 @@
+name: Deployment Runner Verification
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  verify:
+    runs-on: [self-hosted, linux, x64, lab-deploy]
+    timeout-minutes: 5
+
+    steps:
+      - name: Verify runner identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(id -un)" = "labdeploy"
+          test "$(id -u)" != "0"
+          echo "Runner identity verified"
+
+      - name: Verify restricted access
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -w /opt/load-balancer-deploy
+          test ! -r /opt/load-balancer-deploy/compose.json
+
+          if docker info >/dev/null 2>&1; then
+            echo "Unexpected Docker access"
+            exit 1
+          fi
+
+          echo "Direct deployment privileges restricted"
+
+      - name: Verify running application
+        shell: bash
+        run: |
+          curl --fail --silent --show-error \
+            --max-time 15 \
+            http://127.0.0.1:8090/up >/dev/null
+
+          echo "Application health check passed"
