@@ -1,498 +1,510 @@
 name: load-balancer-lab
 
 services:
-
-  php-01:
-    image: load-balancer-lab-php:1.0.0
-    container_name: lab-php-01
-    hostname: php-01
-    restart: unless-stopped
-
-    working_dir: /var/www/html
-
-    volumes:
-      - ./:/var/www/html
-
-    environment:
-      APP_URL: http://localhost:8090
-      APP_DEBUG: "false"
-      SANCTUM_STATEFUL_DOMAINS: localhost:8080,localhost:8081,localhost,localhost:8090
-
-      SESSION_DRIVER: redis
-      SESSION_CONNECTION: default
-
-      CACHE_STORE: redis
-
-      REDIS_CLIENT: phpredis
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      REDIS_PASSWORD: "${REDIS_PASSWORD:?Redis password required}"
-
-    depends_on:
-      redis:
-        condition: service_healthy
-
-    networks:
-      - application
-      - data
-
-    security_opt:
-      - no-new-privileges:true
-
-  nginx-01:
-    image: load-balancer-lab-nginx:1.0.0
-    container_name: lab-nginx-01
-    hostname: nginx-01
-    restart: unless-stopped
-
-
-    volumes:
-      - ./public:/var/www/html/public:ro
-
-    depends_on:
-      - php-01
-
-    networks:
-      - application
-
-    security_opt:
-      - no-new-privileges:true
-
-  redis:
-    image: redis:8-alpine
-    container_name: lab-redis
-    hostname: redis
-    restart: unless-stopped
-
-    environment:
-      REDIS_PASSWORD: "${REDIS_PASSWORD:?Redis password required}"
-
-    command:
-      - /bin/sh
-      - -c
-      - exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"
-
-    volumes:
-      - redis-data:/data
-
-    healthcheck:
-      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -qx PONG"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-    networks:
-      - data
-
-    security_opt:
-      - no-new-privileges:true
-
-  mysql-01:
-    image: load-balancer-lab-mysql:1.0.0
-    build:
-      context: .
-      dockerfile: docker/mysql/Dockerfile
-    container_name: lab-mysql-01
-    hostname: mysql-01
-    restart: unless-stopped
-
-    environment:
-      MYSQL_DATABASE: "${MYSQL_DATABASE:?Database required}"
-      MYSQL_USER: "${MYSQL_USER:?Database user required}"
-      MYSQL_PASSWORD: "${MYSQL_PASSWORD:?Database password required}"
-      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?Root password required}"
-
-    volumes:
-      - mysql-01-data:/var/lib/mysql
-
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 60s
-
-    networks:
-      - data
-
-    security_opt:
-      - no-new-privileges:true
-
-
-  mysql-02:
-    image: load-balancer-lab-mysql-replica-02:1.0.0
-
-    build:
-      context: .
-      dockerfile: docker/mysql/Dockerfile.replica
-      args:
-        REPLICA_NUMBER: "02"
-
-    container_name: lab-mysql-02
-    hostname: mysql-02
-    restart: unless-stopped
-
-    environment:
-      MYSQL_DATABASE: "${MYSQL_DATABASE:?Database required}"
-      MYSQL_USER: "${MYSQL_USER:?Database user required}"
-      MYSQL_PASSWORD: "${MYSQL_PASSWORD:?Database password required}"
-      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?Root password required}"
-
-    volumes:
-      - mysql-02-data:/var/lib/mysql
-
-    healthcheck:
-      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql -h 127.0.0.1 -u root -e 'SELECT 1' >/dev/null 2>&1"]
-      interval: 10s
-      timeout: 5s
-      retries: 15
-      start_period: 60s
-
-    networks:
-      - data
-
-    security_opt:
-      - no-new-privileges:true
-
-  mysql-03:
-    image: load-balancer-lab-mysql-replica-03:1.0.0
-
-    build:
-      context: .
-      dockerfile: docker/mysql/Dockerfile.replica
-      args:
-        REPLICA_NUMBER: "03"
-
-    container_name: lab-mysql-03
-    hostname: mysql-03
-    restart: unless-stopped
-
-    environment:
-      MYSQL_DATABASE: "${MYSQL_DATABASE:?Database required}"
-      MYSQL_USER: "${MYSQL_USER:?Database user required}"
-      MYSQL_PASSWORD: "${MYSQL_PASSWORD:?Database password required}"
-      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?Root password required}"
-
-    volumes:
-      - mysql-03-data:/var/lib/mysql
-
-    healthcheck:
-      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql -h 127.0.0.1 -u root -e 'SELECT 1' >/dev/null 2>&1"]
-      interval: 10s
-      timeout: 5s
-      retries: 15
-      start_period: 60s
-
-    networks:
-      - data
-
-    security_opt:
-      - no-new-privileges:true
-
-  mysql-04:
-    image: load-balancer-lab-mysql-replica-04:1.0.0
-
-    build:
-      context: .
-      dockerfile: docker/mysql/Dockerfile.replica
-      args:
-        REPLICA_NUMBER: "04"
-
-    container_name: lab-mysql-04
-    hostname: mysql-04
-    restart: unless-stopped
-
-    environment:
-      MYSQL_DATABASE: "${MYSQL_DATABASE:?Database required}"
-      MYSQL_USER: "${MYSQL_USER:?Database user required}"
-      MYSQL_PASSWORD: "${MYSQL_PASSWORD:?Database password required}"
-      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?Root password required}"
-
-    volumes:
-      - mysql-04-data:/var/lib/mysql
-
-    healthcheck:
-      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql -h 127.0.0.1 -u root -e 'SELECT 1' >/dev/null 2>&1"]
-      interval: 10s
-      timeout: 5s
-      retries: 15
-      start_period: 60s
-
-    networks:
-      - data
-
-    security_opt:
-      - no-new-privileges:true
-
-  php-02:
-    image: load-balancer-lab-php:1.0.0
-    container_name: lab-php-02
-    hostname: php-02
-    restart: unless-stopped
-    working_dir: /var/www/html
-
-    volumes:
-      - ./:/var/www/html
-
-    environment:
-      APP_URL: http://localhost:8090
-      APP_DEBUG: "false"
-      SANCTUM_STATEFUL_DOMAINS: localhost:8080,localhost:8081,localhost,localhost:8090
-      SESSION_DRIVER: redis
-      SESSION_CONNECTION: default
-      CACHE_STORE: redis
-      REDIS_CLIENT: phpredis
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      REDIS_PASSWORD: "${REDIS_PASSWORD:?Redis password required}"
-
-    depends_on:
-      redis:
-        condition: service_healthy
-      mysql-01:
-        condition: service_healthy
-
-    networks:
-      - application
-      - data
-
-    security_opt:
-      - no-new-privileges:true
-
-  nginx-02:
-    image: load-balancer-lab-nginx-02:1.0.0
-
-    build:
-      context: .
-      dockerfile: docker/nginx/Dockerfile.instance
-      args:
-        INSTANCE: "02"
-
-    container_name: lab-nginx-02
-    hostname: nginx-02
-    restart: unless-stopped
-
-    volumes:
-      - ./public:/var/www/html/public:ro
-
-    depends_on:
-      - php-02
-
-    networks:
-      - application
-
-    security_opt:
-      - no-new-privileges:true
-
-  php-03:
-    image: load-balancer-lab-php:1.0.0
-    container_name: lab-php-03
-    hostname: php-03
-    restart: unless-stopped
-    working_dir: /var/www/html
-
-    volumes:
-      - ./:/var/www/html
-
-    environment:
-      APP_URL: http://localhost:8090
-      APP_DEBUG: "false"
-      SANCTUM_STATEFUL_DOMAINS: localhost:8080,localhost:8081,localhost,localhost:8090
-      SESSION_DRIVER: redis
-      SESSION_CONNECTION: default
-      CACHE_STORE: redis
-      REDIS_CLIENT: phpredis
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      REDIS_PASSWORD: "${REDIS_PASSWORD:?Redis password required}"
-
-    depends_on:
-      redis:
-        condition: service_healthy
-      mysql-01:
-        condition: service_healthy
-
-    networks:
-      - application
-      - data
-
-    security_opt:
-      - no-new-privileges:true
-
-  nginx-03:
-    image: load-balancer-lab-nginx-03:1.0.0
-
-    build:
-      context: .
-      dockerfile: docker/nginx/Dockerfile.instance
-      args:
-        INSTANCE: "03"
-
-    container_name: lab-nginx-03
-    hostname: nginx-03
-    restart: unless-stopped
-
-    volumes:
-      - ./public:/var/www/html/public:ro
-
-    depends_on:
-      - php-03
-
-    networks:
-      - application
-
-    security_opt:
-      - no-new-privileges:true
-
-  php-04:
-    image: load-balancer-lab-php:1.0.0
-    container_name: lab-php-04
-    hostname: php-04
-    restart: unless-stopped
-    working_dir: /var/www/html
-
-    volumes:
-      - ./:/var/www/html
-
-    environment:
-      APP_URL: http://localhost:8090
-      APP_DEBUG: "false"
-      SANCTUM_STATEFUL_DOMAINS: localhost:8080,localhost:8081,localhost,localhost:8090
-      SESSION_DRIVER: redis
-      SESSION_CONNECTION: default
-      CACHE_STORE: redis
-      REDIS_CLIENT: phpredis
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      REDIS_PASSWORD: "${REDIS_PASSWORD:?Redis password required}"
-
-    depends_on:
-      redis:
-        condition: service_healthy
-      mysql-01:
-        condition: service_healthy
-
-    networks:
-      - application
-      - data
-
-    security_opt:
-      - no-new-privileges:true
-
-  nginx-04:
-    image: load-balancer-lab-nginx-04:1.0.0
-
-    build:
-      context: .
-      dockerfile: docker/nginx/Dockerfile.instance
-      args:
-        INSTANCE: "04"
-
-    container_name: lab-nginx-04
-    hostname: nginx-04
-    restart: unless-stopped
-
-    volumes:
-      - ./public:/var/www/html/public:ro
-
-    depends_on:
-      - php-04
-
-    networks:
-      - application
-
-    security_opt:
-      - no-new-privileges:true
-
-  haproxy-01:
-    image: load-balancer-lab-haproxy:1.0.0
-
-    build:
-      context: .
-      dockerfile: docker/haproxy/Dockerfile
-
-    container_name: lab-haproxy-01
-    hostname: haproxy-01
-    restart: unless-stopped
-
-    ports:
-      - "127.0.0.1:8080:8080"
-      - "127.0.0.1:8404:8404"
-
-    depends_on:
-      - nginx-01
-      - nginx-02
-      - nginx-03
-      - nginx-04
-
-    networks:
-      - application
-
-    security_opt:
-      - no-new-privileges:true
-
-  haproxy-02:
-    image: load-balancer-lab-haproxy:1.0.0
-
-    build:
-      context: .
-      dockerfile: docker/haproxy/Dockerfile
-
-    container_name: lab-haproxy-02
-    hostname: haproxy-02
-    restart: unless-stopped
-
-    ports:
-      - "127.0.0.1:8081:8080"
-      - "127.0.0.1:8405:8404"
-
-    depends_on:
-      - nginx-01
-      - nginx-02
-      - nginx-03
-      - nginx-04
-
-    networks:
-      - application
-
-    security_opt:
-      - no-new-privileges:true
-
-  gateway:
-    image: load-balancer-lab-gateway:1.0.0
-
-    build:
-      context: .
-      dockerfile: docker/gateway/Dockerfile
-
-    container_name: lab-gateway
-    restart: unless-stopped
-
-    ports:
-      - "127.0.0.1:8090:8090"
-
-    depends_on:
-      - haproxy-01
-      - haproxy-02
-
-    networks:
-      - application
-
-    security_opt:
-      - no-new-privileges:true
-
+    php-01:
+        image: load-balancer-lab-php:1.0.0
+        container_name: lab-php-01
+        hostname: php-01
+        restart: unless-stopped
+
+        working_dir: /var/www/html
+
+        volumes:
+            - ./:/var/www/html
+
+        environment:
+            APP_URL: http://localhost:8090
+            APP_DEBUG: 'false'
+            SANCTUM_STATEFUL_DOMAINS: localhost:8080,localhost:8081,localhost,localhost:8090
+
+            SESSION_DRIVER: redis
+            SESSION_CONNECTION: default
+
+            CACHE_STORE: redis
+
+            REDIS_CLIENT: phpredis
+            REDIS_HOST: redis
+            REDIS_PORT: 6379
+            REDIS_PASSWORD: '${REDIS_PASSWORD:?Redis password required}'
+
+        depends_on:
+            redis:
+                condition: service_healthy
+
+        networks:
+            - application
+            - data
+
+        security_opt:
+            - no-new-privileges:true
+
+    nginx-01:
+        image: load-balancer-lab-nginx:1.0.0
+        container_name: lab-nginx-01
+        hostname: nginx-01
+        restart: unless-stopped
+
+        volumes:
+            - ./public:/var/www/html/public:ro
+
+        depends_on:
+            - php-01
+
+        networks:
+            - application
+
+        security_opt:
+            - no-new-privileges:true
+
+    redis:
+        image: redis:8-alpine
+        container_name: lab-redis
+        hostname: redis
+        restart: unless-stopped
+
+        environment:
+            REDIS_PASSWORD: '${REDIS_PASSWORD:?Redis password required}'
+
+        command:
+            - /bin/sh
+            - -c
+            - exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"
+
+        volumes:
+            - redis-data:/data
+
+        healthcheck:
+            test:
+                [
+                    'CMD-SHELL',
+                    'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -qx PONG',
+                ]
+            interval: 10s
+            timeout: 5s
+            retries: 5
+
+        networks:
+            - data
+
+        security_opt:
+            - no-new-privileges:true
+
+    mysql-01:
+        image: load-balancer-lab-mysql:1.0.0
+        build:
+            context: .
+            dockerfile: docker/mysql/Dockerfile
+        container_name: lab-mysql-01
+        hostname: mysql-01
+        restart: unless-stopped
+
+        environment:
+            MYSQL_DATABASE: '${MYSQL_DATABASE:?Database required}'
+            MYSQL_USER: '${MYSQL_USER:?Database user required}'
+            MYSQL_PASSWORD: '${MYSQL_PASSWORD:?Database password required}'
+            MYSQL_ROOT_PASSWORD: '${MYSQL_ROOT_PASSWORD:?Root password required}'
+
+        volumes:
+            - mysql-01-data:/var/lib/mysql
+
+        healthcheck:
+            test: ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1', '--silent']
+            interval: 10s
+            timeout: 5s
+            retries: 10
+            start_period: 60s
+
+        networks:
+            - data
+
+        security_opt:
+            - no-new-privileges:true
+
+    mysql-02:
+        image: load-balancer-lab-mysql-replica-02:1.0.0
+
+        build:
+            context: .
+            dockerfile: docker/mysql/Dockerfile.replica
+            args:
+                REPLICA_NUMBER: '02'
+
+        container_name: lab-mysql-02
+        hostname: mysql-02
+        restart: unless-stopped
+
+        environment:
+            MYSQL_DATABASE: '${MYSQL_DATABASE:?Database required}'
+            MYSQL_USER: '${MYSQL_USER:?Database user required}'
+            MYSQL_PASSWORD: '${MYSQL_PASSWORD:?Database password required}'
+            MYSQL_ROOT_PASSWORD: '${MYSQL_ROOT_PASSWORD:?Root password required}'
+
+        volumes:
+            - mysql-02-data:/var/lib/mysql
+
+        healthcheck:
+            test:
+                [
+                    'CMD-SHELL',
+                    "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql -h 127.0.0.1 -u root -e 'SELECT 1' >/dev/null 2>&1",
+                ]
+            interval: 10s
+            timeout: 5s
+            retries: 15
+            start_period: 60s
+
+        networks:
+            - data
+
+        security_opt:
+            - no-new-privileges:true
+
+    mysql-03:
+        image: load-balancer-lab-mysql-replica-03:1.0.0
+
+        build:
+            context: .
+            dockerfile: docker/mysql/Dockerfile.replica
+            args:
+                REPLICA_NUMBER: '03'
+
+        container_name: lab-mysql-03
+        hostname: mysql-03
+        restart: unless-stopped
+
+        environment:
+            MYSQL_DATABASE: '${MYSQL_DATABASE:?Database required}'
+            MYSQL_USER: '${MYSQL_USER:?Database user required}'
+            MYSQL_PASSWORD: '${MYSQL_PASSWORD:?Database password required}'
+            MYSQL_ROOT_PASSWORD: '${MYSQL_ROOT_PASSWORD:?Root password required}'
+
+        volumes:
+            - mysql-03-data:/var/lib/mysql
+
+        healthcheck:
+            test:
+                [
+                    'CMD-SHELL',
+                    "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql -h 127.0.0.1 -u root -e 'SELECT 1' >/dev/null 2>&1",
+                ]
+            interval: 10s
+            timeout: 5s
+            retries: 15
+            start_period: 60s
+
+        networks:
+            - data
+
+        security_opt:
+            - no-new-privileges:true
+
+    mysql-04:
+        image: load-balancer-lab-mysql-replica-04:1.0.0
+
+        build:
+            context: .
+            dockerfile: docker/mysql/Dockerfile.replica
+            args:
+                REPLICA_NUMBER: '04'
+
+        container_name: lab-mysql-04
+        hostname: mysql-04
+        restart: unless-stopped
+
+        environment:
+            MYSQL_DATABASE: '${MYSQL_DATABASE:?Database required}'
+            MYSQL_USER: '${MYSQL_USER:?Database user required}'
+            MYSQL_PASSWORD: '${MYSQL_PASSWORD:?Database password required}'
+            MYSQL_ROOT_PASSWORD: '${MYSQL_ROOT_PASSWORD:?Root password required}'
+
+        volumes:
+            - mysql-04-data:/var/lib/mysql
+
+        healthcheck:
+            test:
+                [
+                    'CMD-SHELL',
+                    "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql -h 127.0.0.1 -u root -e 'SELECT 1' >/dev/null 2>&1",
+                ]
+            interval: 10s
+            timeout: 5s
+            retries: 15
+            start_period: 60s
+
+        networks:
+            - data
+
+        security_opt:
+            - no-new-privileges:true
+
+    php-02:
+        image: load-balancer-lab-php:1.0.0
+        container_name: lab-php-02
+        hostname: php-02
+        restart: unless-stopped
+        working_dir: /var/www/html
+
+        volumes:
+            - ./:/var/www/html
+
+        environment:
+            APP_URL: http://localhost:8090
+            APP_DEBUG: 'false'
+            SANCTUM_STATEFUL_DOMAINS: localhost:8080,localhost:8081,localhost,localhost:8090
+            SESSION_DRIVER: redis
+            SESSION_CONNECTION: default
+            CACHE_STORE: redis
+            REDIS_CLIENT: phpredis
+            REDIS_HOST: redis
+            REDIS_PORT: 6379
+            REDIS_PASSWORD: '${REDIS_PASSWORD:?Redis password required}'
+
+        depends_on:
+            redis:
+                condition: service_healthy
+            mysql-01:
+                condition: service_healthy
+
+        networks:
+            - application
+            - data
+
+        security_opt:
+            - no-new-privileges:true
+
+    nginx-02:
+        image: load-balancer-lab-nginx-02:1.0.0
+
+        build:
+            context: .
+            dockerfile: docker/nginx/Dockerfile.instance
+            args:
+                INSTANCE: '02'
+
+        container_name: lab-nginx-02
+        hostname: nginx-02
+        restart: unless-stopped
+
+        volumes:
+            - ./public:/var/www/html/public:ro
+
+        depends_on:
+            - php-02
+
+        networks:
+            - application
+
+        security_opt:
+            - no-new-privileges:true
+
+    php-03:
+        image: load-balancer-lab-php:1.0.0
+        container_name: lab-php-03
+        hostname: php-03
+        restart: unless-stopped
+        working_dir: /var/www/html
+
+        volumes:
+            - ./:/var/www/html
+
+        environment:
+            APP_URL: http://localhost:8090
+            APP_DEBUG: 'false'
+            SANCTUM_STATEFUL_DOMAINS: localhost:8080,localhost:8081,localhost,localhost:8090
+            SESSION_DRIVER: redis
+            SESSION_CONNECTION: default
+            CACHE_STORE: redis
+            REDIS_CLIENT: phpredis
+            REDIS_HOST: redis
+            REDIS_PORT: 6379
+            REDIS_PASSWORD: '${REDIS_PASSWORD:?Redis password required}'
+
+        depends_on:
+            redis:
+                condition: service_healthy
+            mysql-01:
+                condition: service_healthy
+
+        networks:
+            - application
+            - data
+
+        security_opt:
+            - no-new-privileges:true
+
+    nginx-03:
+        image: load-balancer-lab-nginx-03:1.0.0
+
+        build:
+            context: .
+            dockerfile: docker/nginx/Dockerfile.instance
+            args:
+                INSTANCE: '03'
+
+        container_name: lab-nginx-03
+        hostname: nginx-03
+        restart: unless-stopped
+
+        volumes:
+            - ./public:/var/www/html/public:ro
+
+        depends_on:
+            - php-03
+
+        networks:
+            - application
+
+        security_opt:
+            - no-new-privileges:true
+
+    php-04:
+        image: load-balancer-lab-php:1.0.0
+        container_name: lab-php-04
+        hostname: php-04
+        restart: unless-stopped
+        working_dir: /var/www/html
+
+        volumes:
+            - ./:/var/www/html
+
+        environment:
+            APP_URL: http://localhost:8090
+            APP_DEBUG: 'false'
+            SANCTUM_STATEFUL_DOMAINS: localhost:8080,localhost:8081,localhost,localhost:8090
+            SESSION_DRIVER: redis
+            SESSION_CONNECTION: default
+            CACHE_STORE: redis
+            REDIS_CLIENT: phpredis
+            REDIS_HOST: redis
+            REDIS_PORT: 6379
+            REDIS_PASSWORD: '${REDIS_PASSWORD:?Redis password required}'
+
+        depends_on:
+            redis:
+                condition: service_healthy
+            mysql-01:
+                condition: service_healthy
+
+        networks:
+            - application
+            - data
+
+        security_opt:
+            - no-new-privileges:true
+
+    nginx-04:
+        image: load-balancer-lab-nginx-04:1.0.0
+
+        build:
+            context: .
+            dockerfile: docker/nginx/Dockerfile.instance
+            args:
+                INSTANCE: '04'
+
+        container_name: lab-nginx-04
+        hostname: nginx-04
+        restart: unless-stopped
+
+        volumes:
+            - ./public:/var/www/html/public:ro
+
+        depends_on:
+            - php-04
+
+        networks:
+            - application
+
+        security_opt:
+            - no-new-privileges:true
+
+    haproxy-01:
+        image: load-balancer-lab-haproxy:1.0.0
+
+        build:
+            context: .
+            dockerfile: docker/haproxy/Dockerfile
+
+        container_name: lab-haproxy-01
+        hostname: haproxy-01
+        restart: unless-stopped
+
+        ports:
+            - '127.0.0.1:8080:8080'
+            - '127.0.0.1:8404:8404'
+
+        depends_on:
+            - nginx-01
+            - nginx-02
+            - nginx-03
+            - nginx-04
+
+        networks:
+            - application
+
+        security_opt:
+            - no-new-privileges:true
+
+    haproxy-02:
+        image: load-balancer-lab-haproxy:1.0.0
+
+        build:
+            context: .
+            dockerfile: docker/haproxy/Dockerfile
+
+        container_name: lab-haproxy-02
+        hostname: haproxy-02
+        restart: unless-stopped
+
+        ports:
+            - '127.0.0.1:8081:8080'
+            - '127.0.0.1:8405:8404'
+
+        depends_on:
+            - nginx-01
+            - nginx-02
+            - nginx-03
+            - nginx-04
+
+        networks:
+            - application
+
+        security_opt:
+            - no-new-privileges:true
+
+    gateway:
+        image: load-balancer-lab-gateway:1.0.0
+
+        build:
+            context: .
+            dockerfile: docker/gateway/Dockerfile
+
+        container_name: lab-gateway
+        restart: unless-stopped
+
+        ports:
+            - '127.0.0.1:8090:8090'
+
+        depends_on:
+            - haproxy-01
+            - haproxy-02
+
+        networks:
+            - application
+
+        security_opt:
+            - no-new-privileges:true
 
 networks:
-  application:
-    driver: bridge
+    application:
+        driver: bridge
 
-  data:
-    driver: bridge
-    internal: true
+    data:
+        driver: bridge
+        internal: true
 
 volumes:
-  redis-data:
-  mysql-01-data:
-  mysql-02-data:
-  mysql-03-data:
-  mysql-04-data:
+    redis-data:
+    mysql-01-data:
+    mysql-02-data:
+    mysql-03-data:
+    mysql-04-data:

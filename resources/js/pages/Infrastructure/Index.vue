@@ -12,7 +12,7 @@ let timer: ReturnType<typeof setInterval>;
 onMounted(() => {
     timer = setInterval(() => {
         router.reload({
-            only: ['status', 'generated']
+            only: ['status', 'generated'],
         });
     }, 15000);
 });
@@ -25,12 +25,9 @@ onUnmounted(() => clearInterval(timer));
 
     <main class="min-h-screen bg-slate-950 p-6 text-white">
         <div class="mx-auto max-w-7xl space-y-6">
-
             <header class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm text-slate-400">
-                        LOAD BALANCER LAB
-                    </p>
+                    <p class="text-sm text-slate-400">LOAD BALANCER LAB</p>
 
                     <h1 class="text-3xl font-bold">
                         Infrastructure Monitoring
@@ -41,14 +38,14 @@ onUnmounted(() => clearInterval(timer));
                     </p>
                 </div>
 
-                <a href="/dashboard"
-                   class="rounded bg-slate-800 px-4 py-2">
+                <a href="/dashboard" class="rounded bg-slate-800 px-4 py-2">
                     Dashboard
                 </a>
             </header>
 
-            <section class="rounded-xl border border-slate-700 bg-slate-900 p-6">
-
+            <section
+                class="rounded-xl border border-slate-700 bg-slate-900 p-6"
+            >
                 <h2 class="mb-3 text-xl font-semibold">
                     Live Infrastructure Status
                 </h2>
@@ -57,10 +54,10 @@ onUnmounted(() => clearInterval(timer));
                     Snapshot: {{ generated }}
                 </p>
 
-                <pre class="overflow-auto whitespace-pre-wrap text-sm leading-6 text-emerald-300">{{ status }}</pre>
-
+                <pre
+                    class="overflow-auto text-sm leading-6 whitespace-pre-wrap text-emerald-300"
+                    >{{ status }}</pre>
             </section>
-
         </div>
     </main>
 </template>
