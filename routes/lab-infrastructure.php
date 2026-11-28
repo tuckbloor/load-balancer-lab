@@ -30,3 +30,27 @@ Route::get('/infrastructure', function () {
     ]);
 
 })->middleware('auth')->name('lab.infrastructure');
+
+Route::get('/infrastructure/status', function () {
+    $allowedEmail = config('lab.monitor_email');
+
+    abort_unless(
+        is_string($allowedEmail)
+        && $allowedEmail !== ''
+        && strcasecmp((string) auth()->user()?->email, $allowedEmail) === 0,
+        403
+    );
+
+    $path = '/run/lab-dashboard/status.json';
+
+    abort_unless(is_readable($path), 503);
+
+    $data = json_decode(
+        (string) file_get_contents($path),
+        true,
+        flags: JSON_THROW_ON_ERROR
+    );
+
+    return response()->json($data)
+        ->header('Cache-Control', 'no-store, private');
+})->middleware('auth')->name('infrastructure.status');
