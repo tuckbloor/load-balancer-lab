@@ -1,0 +1,12 @@
+[Unit]
+Description=Load Balancer Lab restricted infrastructure control
+After=docker.service
+Requires=docker.service
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/load-balancer-deploy/control.py
+Restart=on-failure
+RestartSec=3
+UMask=0077
+[Install]
+WantedBy=multi-user.target

@@ -46,7 +46,7 @@ It is designed to answer questions like:
 
 The platform is built from several layers:
 
-1. **Two HAProxy load balancers** receive traffic.
+1. One entry gateway forwards traffic to **two HAProxy load balancers**.
 2. Traffic is sent to **four Nginx + PHP application pairs**.
 3. The application writes to **one MySQL primary** and reads from **three MySQL replicas**.
 4. The application uses **Redis HA** for shared cache and shared sessions.
@@ -99,7 +99,7 @@ Examples:
 - **Rolling deployments** instead of a full stop / full restart deployment
 - **Backup + restore testing** instead of blind trust
 
-> Important: this reduces risk. It does **not** make failure impossible.
+> Important: all containers run on one host. The gateway, MySQL router and Redis router remain single points of failure. MySQL crash promotion is not automatic. The router fails closed when any database is unreachable. This is a lab, not a production HA guarantee.
 
 ---
 
@@ -213,9 +213,9 @@ This is how Redis becomes more resilient than a single standalone node.
 
 1. Developer pushes code to GitHub.
 2. **tests** and **Lab CI** run.
-3. If they both pass, GitHub Actions builds an **immutable release**.
+3. A release workflow builds an **immutable release** after CI verification.
 4. PHP and Nginx images are published to **GHCR**.
-5. A **self-hosted runner** deploys the release.
+5. The deployment workflow is manually triggered and a **self-hosted runner** deploys the selected release.
 6. Deployment happens as a **rolling deployment**.
 7. Health checks run after each application pair update.
 8. If a step fails, rollback is available.
@@ -458,3 +458,45 @@ If you remember only five things, remember these:
 4. **Deploy gradually and verify health after each step.**
 5. **Test restore, not just backup.**
 
+
+## Infrastructure Control Centre
+
+The full-width light dashboard uses horizontal navigation. Authorised users are redirected from `/dashboard` to `/infrastructure`; ordinary users keep the normal dashboard. Existing authentication and two-factor settings are unchanged.
+
+**Protected management mode:** at least one load balancer and two other healthy application servers must remain available before stopping or restarting an application server. The main database cannot be stopped or promoted through the dashboard. Read-only databases can be restarted, but this may temporarily interrupt all database traffic because the router fails closed. Redis failover and release deployment/rollback remain host/workflow procedures. Password confirmation is required for management actions. Five-second notifications report submission and observed results; the Activity page retains operation history.
+
+### Dashboard page previews
+
+These are browser-rendered design previews based on the Vue template and representative lab data, **not live screenshots of the running installation**.
+
+#### Overview
+
+![Overview design preview](docs/images/dashboard/01-overview.png)
+
+#### Servers
+
+![Servers design preview](docs/images/dashboard/02-servers.png)
+
+#### Databases
+
+![Databases design preview](docs/images/dashboard/03-databases.png)
+
+#### Cache
+
+![Cache design preview](docs/images/dashboard/04-cache.png)
+
+#### Deployments
+
+![Deployments design preview](docs/images/dashboard/05-deployments.png)
+
+#### Backups
+
+![Backups design preview](docs/images/dashboard/06-backups.png)
+
+#### Activity
+
+![Activity design preview](docs/images/dashboard/07-activity.png)
+
+### Verification and limitations
+
+The original lab passed 24/24 container checks, controlled MySQL switching, TLS verification, isolated restoration and manual rolling release rollback on 28/11/2026. The health endpoint benchmark was 100 requests at concurrency 8: 100 successful, mean 13.7 ms, p95 85.05 ms, 567.47 requests/s; 25 requests per application server. These are health endpoint measurements, not a full workload benchmark. The Control Centre changes require separate live acceptance. Automatic failed-deployment recovery has not been tested. Host configuration is not yet fully reproducible from GitHub. Never commit production Compose secrets, passwords or private keys.
