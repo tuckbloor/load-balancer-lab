@@ -46,14 +46,15 @@ return [
 
         'mysql' => [
             'read' => [
-                'host' => [
-                    'mysql-02',
-                    'mysql-03',
-                    'mysql-04',
-                ],
+                'host' => array_values(array_filter(array_map(
+                    'trim',
+                    explode(',', (string) env('DB_READ_HOSTS', 'mysql-02,mysql-03,mysql-04'))
+                ))),
+                'port' => (int) env('DB_READ_PORT', env('DB_PORT', 3306)),
             ],
             'write' => [
-                'host' => ['mysql-01'],
+                'host' => [(string) env('DB_WRITE_HOST', env('DB_HOST', 'mysql-01'))],
+                'port' => (int) env('DB_WRITE_PORT', env('DB_PORT', 3306)),
             ],
             'sticky' => true,
 
@@ -73,6 +74,7 @@ return [
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                Mysql::ATTR_SSL_VERIFY_SERVER_CERT => env('MYSQL_ATTR_SSL_CA') ? true : null,
             ]) : [],
         ],
 
@@ -93,6 +95,7 @@ return [
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                Mysql::ATTR_SSL_VERIFY_SERVER_CERT => env('MYSQL_ATTR_SSL_CA') ? true : null,
             ]) : [],
         ],
 
