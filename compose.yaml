@@ -429,8 +429,8 @@ services:
         restart: unless-stopped
 
         ports:
-            - '127.0.0.1:8080:8080'
-            - '127.0.0.1:8404:8404'
+            - '127.0.0.1:8180:8080'
+            - '127.0.0.1:8504:8404'
 
         depends_on:
             - nginx-01
@@ -456,8 +456,8 @@ services:
         restart: unless-stopped
 
         ports:
-            - '127.0.0.1:8081:8080'
-            - '127.0.0.1:8405:8404'
+            - '127.0.0.1:8181:8080'
+            - '127.0.0.1:8415:8404'
 
         depends_on:
             - nginx-01
@@ -482,7 +482,7 @@ services:
         restart: unless-stopped
 
         ports:
-            - '127.0.0.1:8090:8090'
+            - '127.0.0.1:8190:8090'
 
         depends_on:
             - haproxy-01

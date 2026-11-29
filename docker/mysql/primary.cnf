@@ -26,5 +26,5 @@ collation-server = utf8mb4_0900_ai_ci
 local_infile = OFF
 
 # Primary server permissions
-read_on
-super_read_only = OFFly = OFF
+read_only = OFF
+super_read_only = OFF

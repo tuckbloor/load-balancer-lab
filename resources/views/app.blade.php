@@ -43,5 +43,42 @@
     </head>
     <body class="font-sans antialiased">
         <x-inertia::app />
-    </body>
+    <script>
+(() => {
+    const heartbeat = async () => {
+        try {
+            const cookie = document.cookie
+                .split('; ')
+                .find(value => value.startsWith('XSRF-TOKEN='));
+
+            if (!cookie) return;
+
+            await fetch('/lab-presence/heartbeat', {
+                method: 'POST',
+                credentials: 'same-origin',
+                cache: 'no-store',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-XSRF-TOKEN': decodeURIComponent(
+                        cookie.substring(11)
+                    )
+                }
+            });
+        } catch (_) {
+            // A connection failure must not affect the page.
+        }
+    };
+
+    heartbeat();
+
+    setInterval(heartbeat, 10000);
+
+    window.addEventListener('focus', heartbeat);
+
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) heartbeat();
+    });
+})();
+</script>
+</body>
 </html>

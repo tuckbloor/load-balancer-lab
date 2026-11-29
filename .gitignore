@@ -74,3 +74,7 @@ yarn-error.log
 *.pem
 *.key
 auth.json
+/ops/control-centre/__pycache__/
+/ops/control-centre/deploy.lock
+/compose.recovery.yaml
+/routes/lab-infrastructure.php.before-desktop-control

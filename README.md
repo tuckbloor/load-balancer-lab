@@ -458,7 +458,6 @@ If you remember only five things, remember these:
 4. **Deploy gradually and verify health after each step.**
 5. **Test restore, not just backup.**
 
-
 ## Infrastructure Control Centre
 
 The full-width light dashboard uses horizontal navigation. Authorised users are redirected from `/dashboard` to `/infrastructure`; ordinary users keep the normal dashboard. Existing authentication and two-factor settings are unchanged.
